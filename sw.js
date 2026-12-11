@@ -1,5 +1,5 @@
 // Increment with every release that changes the offline shell.
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const scope = new URL(self.registration.scope);
 const prefix = "silnee:" + scope.pathname + ":";
 const cacheName = prefix + VERSION;

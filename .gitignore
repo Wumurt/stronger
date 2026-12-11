@@ -19,3 +19,5 @@
 *.pem
 *.p12
 *.key
+**/stronger-*.json
+**/stronger-*.csv

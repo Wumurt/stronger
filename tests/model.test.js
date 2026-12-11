@@ -61,7 +61,7 @@ const legacy = {
 
 test("перенос v1 сохраняет подходы, настройки, замеры, RIR и незавершённое занятие", () => {
   const state = normalize(legacy);
-  assert.equal(state.version, 2);
+  assert.equal(state.version, 3);
   assert.equal(state.active, "2-B");
   assert.equal(state.tab, "home");
   assert.equal(state.settings.deload, true);
@@ -141,7 +141,7 @@ test("хранилище удаляет прежнюю запись только
   storage.setItem = write;
   await journal.save(opened.state);
   assert.equal(storage.getItem(legacyKey), null);
-  assert.equal(JSON.parse(storage.getItem(storageKey)).version, 2);
+  assert.equal(JSON.parse(storage.getItem(storageKey)).version, 3);
 });
 
 test("шифрование защищает журнал, использует новый IV, отклоняет устаревшие записи вкладок", async () => {
@@ -212,4 +212,68 @@ test("при ошибке записи незаписанные правки м�
   assert.equal(restored.unsaved, true);
   await journal.save(restored.state);
   assert.equal(journal.sealed, null);
+});
+
+test("миграция v2 переносит явный стаж в месяцы и сохраняет исходное описание", async () => {
+  const storage = new MemoryStorage();
+  const old = defaults();
+  old.version = 2;
+  old.onboarded = true;
+  delete old.profile.experienceMonths;
+  old.profile.experience = "2 года";
+  old.sessions["1-A"] = newSession("1-A", false);
+  old.sessions["1-A"].exercises.squat[0].kg = "25";
+  storage.setItem(storageKey, JSON.stringify(old));
+
+  const journal = new JournalStorage(storage);
+  const { migrated, state } = journal.open();
+  assert.equal(migrated, true);
+  assert.equal(state.profile.experienceMonths, "24");
+  assert.equal(state.profile.experience, "2 года");
+  assert.equal(state.sessions["1-A"].exercises.squat[0].kg, "25");
+  await journal.save(state);
+  assert.equal(JSON.parse(storage.getItem(storageKey)).version, 3);
+
+  for (const [description, expected] of [
+    ["5 месяцев", "5"],
+    ["3", ""],
+    ["Силовые несколько лет", ""],
+  ]) {
+    const imported = normalize({
+      ...old,
+      profile: { ...old.profile, experience: description },
+    });
+    assert.equal(imported.profile.experienceMonths, expected);
+    assert.equal(imported.profile.experience, description);
+  }
+  assert.throws(() =>
+    normalize({
+      ...state,
+      profile: { ...state.profile, experienceMonths: "2.5" },
+    }),
+  );
+});
+
+test("зашифрованный журнал v2 открывается и сохраняется в новой схеме", async () => {
+  const storage = new MemoryStorage();
+  const previous = new JournalStorage(storage);
+  previous.open();
+  const old = defaults();
+  old.version = 2;
+  delete old.profile.experienceMonths;
+  old.profile.experience = "1 год";
+  const password = "Тестовый пароль для версии 2";
+  await previous.enable(old, password);
+
+  const current = new JournalStorage(storage);
+  assert.equal(current.open().locked, true);
+  const { state, migrated } = await current.unlock(password);
+  assert.equal(migrated, true);
+  assert.equal(state.profile.experienceMonths, "12");
+  await current.save(state);
+  assert.equal(JSON.parse(storage.getItem(storageKey)).format, vaultFormat);
+  assert.equal(
+    (await current.unlock(password)).state.profile.experience,
+    "1 год",
+  );
 });

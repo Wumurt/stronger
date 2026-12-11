@@ -540,7 +540,7 @@ async function boot() {
 $("retryStorage").onclick = () => void boot();
 $("backupLocked").onclick = () =>
   offerFile(
-    "silnee-encrypted-recovery.json",
+    "stronger-encrypted-recovery.json",
     JSON.stringify(journal.sealed ?? journal.envelope),
     "application/json",
     { immediate: true },
@@ -563,7 +563,7 @@ $("resetLocked").onclick = async () => {
 };
 $("downloadRaw").onclick = () =>
   offerFile(
-    "silnee-recovery.json",
+    "stronger-recovery.json",
     journal.raw ?? journal.legacy,
     "application/json",
     { immediate: true },
@@ -612,7 +612,13 @@ profileForm.onsubmit = (event) => {
   const profile = Object.fromEntries(
     Object.keys(state.profile)
       .filter((key) => key !== "initialWeights")
-      .map((key) => [key, fields[key].trim()]),
+      .map((key) => {
+        if (key === "experienceMonths") {
+          const input = profileForm.elements.namedItem(key);
+          return [key, input.value ? String(input.valueAsNumber) : ""];
+        }
+        return [key, fields[key].trim()];
+      }),
   );
   const nut = { ...state.nut };
   for (const key of ["age", "weight", "height", "activity"]) {
@@ -742,7 +748,7 @@ $("exportJson").onclick = async () => {
   )
     return;
   offerFile(
-    "silnee-backup-" + localDate() + ".json",
+    "stronger-backup-" + localDate() + ".json",
     plainBackup(state),
     "application/json",
     { container: $("backupPanel"), onSaved: markBackup },
@@ -759,7 +765,7 @@ $("exportEncrypted").onclick = async () => {
     const data = await encryptedBackup(original, password);
     if (state !== original) return;
     offerFile(
-      "silnee-encrypted-backup-" + localDate() + ".json",
+      "stronger-encrypted-backup-" + localDate() + ".json",
       data,
       "application/json",
       { container: $("backupPanel"), onSaved: markBackup },
@@ -826,7 +832,7 @@ async function exportCsv(profile) {
     }
   }
   offerFile(
-    "silnee-sets-" + localDate() + ".csv",
+    "stronger-sets-" + localDate() + ".csv",
     "\ufeff" + rows.map((row) => row.map(csvCell).join(";")).join("\r\n"),
     "text/csv;charset=utf-8",
     { container: profile ? $("backupPanel") : $("historyPanel") },

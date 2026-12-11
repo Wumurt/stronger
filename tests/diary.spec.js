@@ -70,6 +70,18 @@ test("профиль, цикл, фактические подходы, граф�
   await page.locator("[name=age]").fill("32");
   await page.locator("[name=height]").fill("175");
   await page.locator("#profileForm [name=weight]").fill("73");
+  const experience = page.getByRole("spinbutton", {
+    name: "Тренировочный стаж, мес.",
+    exact: true,
+  });
+  await expect(experience).toHaveAttribute("inputmode", "numeric");
+  await expect(experience).toHaveAccessibleDescription(
+    "Целое число месяцев. Один год — 12, без стажа — 0.",
+  );
+  await experience.fill("18");
+  await page
+    .getByLabel("Уточнение стажа")
+    .fill("Демонстрационные силовые занятия");
   await page.locator("#startDate").fill("2025-01-06");
   await page.getByRole("button", { name: "Сохранить профиль" }).click();
   await expect(page.locator("#offlineStatus")).toHaveText(
@@ -138,6 +150,11 @@ test("профиль, цикл, фактические подходы, граф�
   await page.reload();
   await expect(set("squat", page, 0, "kg")).toHaveValue("30.5");
   await expect(page.locator("#workStatus")).toHaveText("В процессе");
+  await nav(page, "Профиль").click();
+  await expect(experience).toHaveValue("18");
+  await expect(page.getByLabel("Уточнение стажа")).toHaveValue(
+    "Демонстрационные силовые занятия",
+  );
   expect(errors).toEqual([]);
 });
 
@@ -388,8 +405,8 @@ test("установка через manifest и компактный экран 
     await request.get(base + "manifest.webmanifest")
   ).json();
   expect([manifest.name, manifest.short_name, manifest.display]).toEqual([
-    "Сильнее",
-    "Сильнее",
+    "Stronger",
+    "Stronger",
     "standalone",
   ]);
   expect(manifest.start_url).toBe("./");
