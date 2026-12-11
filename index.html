@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f6f5f0" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Сильнее" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>Сильнее · Дневник тренировок</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+    <link rel="icon" href="./assets/icons/icon-192.png" />
+    <link rel="stylesheet" href="./assets/css/styles.css" />
+    <script type="module" src="./assets/js/app.js"></script>
+  </head>
+  <body>
+    <noscript
+      ><p class="panel">Включи JavaScript для работы дневника.</p></noscript
+    >
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">СИЛЬНЕЕ<span>.</span></div>
+        <span class="status" id="storageStatus" role="status"
+          >Загрузка дневника…</span
+        >
+        <button id="quickLock" class="mini" hidden>Блокировать</button>
+      </header>
+      <div id="storageWarning" class="warning" role="alert" hidden></div>
+      <div id="updateBanner" class="panel update" hidden>
+        <p id="updateMessage" role="status">Доступна новая версия.</p>
+        <button id="updateButton" class="primary">Обновить</button>
+      </div>
+      <div id="locked" class="panel prose" hidden>
+        <h1>Дневник заблокирован</h1>
+        <p id="lockedNote" hidden>
+          Есть незаписанные изменения. Разблокируй дневник и сохрани резервную
+          копию до закрытия страницы.
+        </p>
+        <form id="unlockForm" class="stack">
+          <label class="field"
+            >Пароль<input
+              type="password"
+              id="unlockPassword"
+              autocomplete="current-password"
+              required
+          /></label>
+          <button class="primary">Разблокировать</button>
+          <p id="unlockError" role="alert"></p>
+        </form>
+        <details>
+          <summary>Забыл пароль</summary>
+          <p>
+            Если есть резервная копия, открой новый журнал и импортируй её.
+            Перед сбросом текущие зашифрованные данные можно скачать.
+          </p>
+          <div class="actions spaced">
+            <button id="backupLocked">Скачать зашифрованные данные</button
+            ><button class="danger" id="resetLocked">
+              Открыть новый журнал
+            </button>
+          </div>
+        </details>
+      </div>
+      <div id="recovery" class="panel prose" hidden>
+        <h1>Не удалось открыть журнал</h1>
+        <p id="recoveryError" role="alert"></p>
+        <button id="retryStorage">Повторить</button>
+        <button id="downloadRaw">Скачать сохранённые данные</button>
+        <button id="clearDamaged" class="danger">
+          Убрать повреждённую запись
+        </button>
+      </div>
+      <main id="diary" hidden>
+        <section id="home" class="view" aria-label="Главная">
+          <div class="hero">
+            <div>
+              <h1>Дневник тренировок</h1>
+              <p id="homeWeek"></p>
+              <p id="homeNext"></p>
+              <button id="homeStart" class="hero-button">
+                Начать тренировку
+              </button>
+            </div>
+            <div class="hero-stat">
+              <div class="muted">Тренировок завершено</div>
+              <strong id="totalDone">0 / 36</strong
+              ><progress
+                id="totalBar"
+                value="0"
+                max="36"
+                aria-label="Прогресс цикла"
+              ></progress>
+              <div class="muted" id="heroDetail"></div>
+            </div>
+          </div>
+          <div class="panel prose spaced">
+            <h2 id="homePhase"></h2>
+            <p id="homeTip"></p>
+            <p id="offlineStatus" role="status">
+              Проверяем офлайн-доступность…
+            </p>
+            <p id="backupReminder" hidden>
+              Пора сделать резервную копию.
+              <button id="openBackup" class="mini">Открыть профиль</button>
+            </p>
+          </div>
+          <div class="panel">
+            <details>
+              <summary>Методика тренировок и восстановление</summary>
+              <div class="panel prose">
+                <h2>Как тренироваться</h2>
+                <h3>Распорядок недели</h3>
+                <div class="tablewrap">
+                  <table>
+                    <tbody>
+                      <tr>
+                        <td>Пн</td>
+                        <td>Full Body A — квадрицепсы, плечи, спина, пресс</td>
+                      </tr>
+                      <tr>
+                        <td>Вт</td>
+                        <td>Прогулка / восстановление</td>
+                      </tr>
+                      <tr>
+                        <td>Ср</td>
+                        <td>
+                          Full Body B — задняя поверхность бедра, ягодицы,
+                          грудь, руки
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Чт</td>
+                        <td>Прогулка / восстановление</td>
+                      </tr>
+                      <tr>
+                        <td>Пт</td>
+                        <td>Full Body C — спина, плечи, руки, ноги</td>
+                      </tr>
+                      <tr>
+                        <td>Сб</td>
+                        <td>Лёгкое кардио по желанию</td>
+                      </tr>
+                      <tr>
+                        <td>Вс</td>
+                        <td>Отдых</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p>
+                  По возможности оставляй день отдыха между силовыми.
+                  Продолжительность 60–80 минут — ориентир, не обязательство.
+                  Разминка 5–10 минут + подводящие подходы. Базовые упражнения —
+                  отдых 2–3 минуты; изолирующие — 60–120 сек; пресс — 60–90 сек.
+                  При необходимости отдыхай дольше. Не спеши в технических
+                  упражнениях.
+                </p>
+                <h3>Фазы цикла</h3>
+                <div class="tablewrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Недели</th>
+                        <th>Подходы</th>
+                        <th>RIR</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>1–2 · адаптация</td>
+                        <td>2 на упражнение</td>
+                        <td>3–4</td>
+                      </tr>
+                      <tr>
+                        <td>3–4 · освоение весов</td>
+                        <td>2–3</td>
+                        <td>2–3</td>
+                      </tr>
+                      <tr>
+                        <td>5–8 · гипертрофия</td>
+                        <td>по программе</td>
+                        <td>2</td>
+                      </tr>
+                      <tr>
+                        <td>9–11 · прогрессия</td>
+                        <td>по программе</td>
+                        <td>1–2</td>
+                      </tr>
+                      <tr>
+                        <td>12 · оценка</td>
+                        <td>по программе или разгрузка −30–50%</td>
+                        <td>3–4 при разгрузке</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p>
+                  В дневнике недели 1–3 по умолчанию имеют 2 подхода, неделя 4 —
+                  полный объём; можно изменить число подходов. На неделе 12
+                  разгрузка включается при усталости, а не обязательно. Для
+                  разгрузки приложение по умолчанию уменьшает трёхподходные
+                  упражнения до двух, двухподходные — до одного.
+                </p>
+                <h3>RIR — повторения в запасе</h3>
+                <div class="tablewrap">
+                  <table>
+                    <tbody>
+                      <tr>
+                        <td>4</td>
+                        <td>
+                          Можно сделать ещё четыре технически правильных
+                          повторения
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>3</td>
+                        <td>Адаптационная нагрузка</td>
+                      </tr>
+                      <tr>
+                        <td>2</td>
+                        <td>Основная рабочая интенсивность</td>
+                      </tr>
+                      <tr>
+                        <td>1</td>
+                        <td>Высокая интенсивность</td>
+                      </tr>
+                      <tr>
+                        <td>0</td>
+                        <td>Мышечный отказ</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p>
+                  Не нужно доходить до отказа. В приседе и румынской тяге лучше
+                  оставлять минимум 2 повторения в запасе, особенно при освоении
+                  техники. Вес уменьши, если приходится раскачиваться, поднимать
+                  плечи, менять амплитуду или терять контроль. Веса тренажёров
+                  несопоставимы между разными моделями.
+                </p>
+                <h3>Двойная прогрессия</h3>
+                <p>
+                  Сначала добавляй повторения, затем вес. Когда достигнешь
+                  верхней границы повторений во всех подходах с нужным RIR,
+                  попробуй минимальную прибавку веса и начни с нижней границы
+                  повторений.
+                </p>
+                <h3>Недельный объём при полном плане</h3>
+                <dl class="volume-list">
+                  <div>
+                    <dt>Дельтовидные мышцы</dt>
+                    <dd>12</dd>
+                  </div>
+                  <div>
+                    <dt>Квадрицепсы</dt>
+                    <dd>9</dd>
+                  </div>
+                  <div>
+                    <dt>Ягодичные мышцы</dt>
+                    <dd>12</dd>
+                  </div>
+                  <div>
+                    <dt>Спина</dt>
+                    <dd>9</dd>
+                  </div>
+                  <div>
+                    <dt>Пресс</dt>
+                    <dd>9</dd>
+                  </div>
+                  <div>
+                    <dt>Грудные мышцы</dt>
+                    <dd>7</dd>
+                  </div>
+                  <div>
+                    <dt>Задняя поверхность бедра</dt>
+                    <dd>6</dd>
+                  </div>
+                  <div>
+                    <dt>Бицепсы</dt>
+                    <dd>4</dd>
+                  </div>
+                  <div>
+                    <dt>Трицепсы</dt>
+                    <dd>4</dd>
+                  </div>
+                </dl>
+                <p class="muted">
+                  Подходы считаются для основных целевых мышц; одно упражнение
+                  может учитываться для нескольких групп. Реальный объём зависит
+                  от техники и выбранного числа подходов.
+                </p>
+              </div>
+              <div class="panel prose">
+                <h2>Кардио и HIIT</h2>
+                <p>
+                  В первые четыре недели отдай приоритет трём силовым
+                  тренировкам. Круговые занятия улучшают выносливость, но
+                  силовой формат позволяет точнее дозировать нагрузку и
+                  прогрессию. Затем при хорошем восстановлении HIIT можно иногда
+                  возвращать, не увеличивая общую нагрузку резко. Если доступно
+                  только три занятия, приоритет силовым.
+                </p>
+                <p>
+                  По желанию — умеренное кардио 25–40 минут до двух раз в неделю
+                  (ходьба, велосипед, эллипс); вначале можно ограничиться
+                  прогулками. Интенсивность — можешь говорить без выраженной
+                  одышки. 7–10 тыс. шагов — условный ориентир, не обязательная
+                  цель.
+                </p>
+              </div>
+            </details>
+          </div>
+        </section>
+        <section class="view" id="training" aria-label="Тренировка" hidden>
+          <div class="panel">
+            <div class="head">
+              <div>
+                <h2>Календарь тренировок</h2>
+                <p class="muted">
+                  36 занятий за 12 недель. Фактическую дату можно изменить в
+                  тренировке.
+                </p>
+              </div>
+              <button id="nextSession" class="primary">
+                Следующая незавершённая
+              </button>
+            </div>
+            <div class="week-grid" id="weeks"></div>
+            <div id="phase" class="phase"></div>
+            <div class="grid3" id="days"></div>
+          </div>
+          <div class="panel" id="workout">
+            <div class="head">
+              <div>
+                <div class="eyebrow" id="workLabel"></div>
+                <h2 id="workTitle"></h2>
+                <p class="muted" id="workSub"></p>
+              </div>
+              <span class="pill" id="workStatus"></span>
+            </div>
+            <div class="grid3">
+              <div class="metric">
+                <small>Подходы</small><strong id="setsCount">0/0</strong>
+              </div>
+              <div class="metric">
+                <small>Запас RIR</small><strong id="rirTarget">3–4</strong>
+              </div>
+              <div class="metric">
+                <small>Время</small><strong>60–80</strong
+                ><small>мин, ориентир</small>
+              </div>
+            </div>
+            <progress
+              id="workBar"
+              max="1"
+              value="0"
+              aria-label="Выполненные подходы"
+            ></progress>
+            <p class="muted">
+              Разминка 5–10 минут + лёгкие подводящие подходы. Выполни все
+              подходы одного упражнения перед переходом к следующему.
+            </p>
+            <div class="timer" id="timer">
+              <div>
+                <small>Отдых между подходами</small>
+                <div>
+                  <strong id="timerDisplay" aria-live="off">01:30</strong>
+                  <span class="muted" id="timerState">готов</span>
+                </div>
+              </div>
+              <div class="actions">
+                <button class="mini" data-time="60">60 с</button
+                ><button class="mini" data-time="90">90 с</button
+                ><button class="mini" data-time="120">2 мин</button
+                ><button class="mini" data-time="180">3 мин</button
+                ><button class="mini primary" id="timerToggle">Старт</button
+                ><button class="mini" id="timerReset">Сброс</button>
+              </div>
+            </div>
+            <div class="actions">
+              <label class="field"
+                >Дата занятия<input type="date" id="sessionDate" /></label
+              ><button id="fillPrevious">Подставить прошлые результаты</button>
+            </div>
+            <p class="muted">
+              Вводи фактические кг, повторы и RIR (0–5+). Гантели — вес одной,
+              штанга — общий вес. Для собственного веса оставь кг пустыми. Для
+              односторонних упражнений укажи повторы на каждую сторону.
+            </p>
+            <div id="exerciseList"></div>
+            <div class="grid">
+              <label class="field"
+                >Самочувствие<select id="sessionFeeling">
+                  <option value="">Не отмечено</option>
+                  <option>Отлично</option>
+                  <option>Хорошо</option>
+                  <option>Обычно</option>
+                  <option>Усталость</option>
+                  <option>Плохое</option>
+                </select></label
+              ><label class="field"
+                >Длительность, мин<input
+                  id="sessionMinutes"
+                  type="number"
+                  min="1"
+                  max="300"
+                  inputmode="numeric"
+                  placeholder="Необязательно"
+              /></label>
+            </div>
+            <label class="field"
+              >Заметки к тренировке<textarea
+                id="sessionNotes"
+                maxlength="20000"
+                placeholder="Техника, ощущения, изменения упражнений, самочувствие…"
+              ></textarea>
+            </label>
+            <div class="finish">
+              <button id="completeSession" class="primary">
+                Завершить тренировку</button
+              ><button id="undoComplete" hidden>Снять отметку</button>
+            </div>
+            <p class="muted" id="finishHint"></p>
+          </div>
+          <div class="panel">
+            <div class="head">
+              <div>
+                <h2>Чек-лист недели</h2>
+                <p class="muted" id="checkWeek"></p>
+              </div>
+              <span class="pill" id="checkCount"></span>
+            </div>
+            <div id="weeklyCheck"></div>
+          </div>
+        </section>
+        <section class="view" id="progress" aria-label="Прогресс" hidden>
+          <div class="panel">
+            <div class="head">
+              <div>
+                <h2>Тренировочный прогресс</h2>
+                <p class="muted">Графики учитывают отмеченные подходы.</p>
+              </div>
+            </div>
+            <div class="grid3">
+              <div class="metric">
+                <small>Занятий</small><strong id="pSessions">0</strong>
+              </div>
+              <div class="metric">
+                <small>Подходов</small><strong id="pSets">0</strong>
+              </div>
+              <div class="metric">
+                <small>Недель 3/3</small><strong id="pWeeks">0</strong>
+              </div>
+            </div>
+            <label class="field"
+              >Упражнение<select id="chartExercise"></select
+            ></label>
+            <div class="grid filters">
+              <label class="field"
+                >Показатель<select id="chartMetric">
+                  <option value="weight">Максимальный вес</option>
+                  <option value="reps">Повторения за занятие</option>
+                  <option value="volume">Объём, кг × повторы</option>
+                </select></label
+              ><label class="field"
+                >Период<select id="chartPeriod">
+                  <option value="all">Весь цикл</option>
+                  <option value="4">4 недели до выбранной</option>
+                  <option value="8">8 недель до выбранной</option>
+                </select></label
+              >
+            </div>
+            <div id="strengthChart"></div>
+            <div id="strengthStats" class="muted"></div>
+          </div>
+          <div class="panel">
+            <div class="head">
+              <div>
+                <h2>Замеры и восстановление</h2>
+                <p class="muted">
+                  По желанию, примерно раз в 4 недели, в одинаковых условиях.
+                  Вес не является главным критерием.
+                </p>
+              </div>
+            </div>
+            <form id="measureForm">
+              <div class="grid3">
+                <label class="field"
+                  >Дата<input type="date" name="date" required /></label
+                ><label class="field"
+                  >Вес, кг<input
+                    type="number"
+                    name="weight"
+                    min="1"
+                    max="300"
+                    step="0.1"
+                    inputmode="decimal" /></label
+                ><label class="field"
+                  >Талия, см<input
+                    type="number"
+                    name="waist"
+                    min="1"
+                    max="300"
+                    step="0.1"
+                    inputmode="decimal" /></label
+                ><label class="field"
+                  >Плечи, см<input
+                    type="number"
+                    name="shoulders"
+                    min="1"
+                    max="300"
+                    step="0.1" /></label
+                ><label class="field"
+                  >Бицепс, см<input
+                    type="number"
+                    name="arm"
+                    min="1"
+                    max="200"
+                    step="0.1" /></label
+                ><label class="field"
+                  >Ягодицы, см<input
+                    type="number"
+                    name="hips"
+                    min="1"
+                    max="300"
+                    step="0.1" /></label
+                ><label class="field"
+                  >Бедро, см<input
+                    type="number"
+                    name="thigh"
+                    min="1"
+                    max="200"
+                    step="0.1" /></label
+                ><label class="field"
+                  >Сон, ч<input
+                    type="number"
+                    name="sleep"
+                    min="0"
+                    max="24"
+                    step="0.1"
+                /></label>
+              </div>
+              <label class="field"
+                >Заметки<textarea
+                  name="note"
+                  maxlength="20000"
+                  placeholder="Энергия, восстановление…"
+                ></textarea></label
+              ><button class="primary">Сохранить замер</button>
+            </form>
+            <label class="field spaced"
+              >График замеров<select id="measureMetric"></select
+            ></label>
+            <div id="measureChart"></div>
+            <div id="measureHistory"></div>
+          </div>
+          <div class="panel">
+            <h2>Календарь цикла</h2>
+            <div id="progressCalendar" class="cycle-calendar"></div>
+          </div>
+          <div class="panel" id="historyPanel">
+            <div class="head">
+              <h2>История занятий</h2>
+              <button id="exportCsv">CSV подходов</button>
+            </div>
+            <div id="history"></div>
+            <h3 class="spaced">История выбранного упражнения</h3>
+            <div id="exerciseHistory"></div>
+          </div>
+        </section>
+        <section class="view" id="nutrition" aria-label="Питание" hidden>
+          <div class="panel">
+            <h2>Поддержание и рост мышц</h2>
+            <p class="muted">
+              Расчётные ориентиры для взрослых. Первые 8–12 недель — достаточное
+              питание без намеренной сушки.
+            </p>
+            <div class="grid3">
+              <label class="field"
+                >Вес, кг<input
+                  id="nutWeight"
+                  type="number"
+                  min="30"
+                  max="250"
+                  step="0.1" /></label
+              ><label class="field"
+                >Рост, см<input
+                  id="nutHeight"
+                  type="number"
+                  min="100"
+                  max="230"
+                  step="1" /></label
+              ><label class="field"
+                >Возраст<input
+                  id="nutAge"
+                  type="number"
+                  min="18"
+                  max="100"
+                  step="1"
+              /></label>
+            </div>
+            <label class="field"
+              >Активность вне тренировок<select id="nutActivity">
+                <option value="1.35">Сидячая работа, мало шагов</option>
+                <option value="1.45">
+                  Сидячая работа, регулярные прогулки
+                </option>
+                <option value="1.55">Много ходьбы в течение дня</option>
+                <option value="1.65">Физически активная работа</option>
+              </select></label
+            ><label class="field spaced"
+              >Вариант формулы<select id="nutFormula">
+                <option value="female">Женский</option>
+                <option value="male">Мужской</option>
+              </select></label
+            >
+            <div class="grid3">
+              <div class="metric">
+                <small>Основной обмен</small><strong id="bmr">—</strong
+                ><small>ккал</small>
+              </div>
+              <div class="metric">
+                <small>Поддержание</small><strong id="kcal">—</strong
+                ><small>ккал/сутки</small>
+              </div>
+              <div class="metric">
+                <small>ИМТ</small><strong id="bmi">—</strong
+                ><small>не % жира</small>
+              </div>
+            </div>
+            <div class="grid3 macros">
+              <div class="metric">
+                <small>Белки</small><strong id="protein">—</strong
+                ><small id="proteinRange"></small>
+              </div>
+              <div class="metric">
+                <small>Жиры</small><strong id="fat">—</strong
+                ><small>около 0,9 г/кг</small>
+              </div>
+              <div class="metric">
+                <small>Углеводы</small><strong id="carbs">—</strong
+                ><small>остаток энергии</small>
+              </div>
+            </div>
+            <div id="macroBar"></div>
+            <p class="muted">
+              Уравнение Миффлина — Сан Жеора. Коэффициенты активности
+              приблизительны и включают тренировки. Сверяй с энергией,
+              аппетитом, динамикой веса, силой и восстановлением за 2–4 недели.
+              Не используй основной обмен как целевую калорийность.
+            </p>
+          </div>
+          <div class="panel prose">
+            <h2>Ежедневные ориентиры</h2>
+            <p>
+              Белок распределяй между несколькими приёмами пищи. Для расчёта
+              используется 1,8 г белка и около 0,9 г жиров на килограмм массы
+              тела. Оставшаяся энергия приходится на углеводы.
+            </p>
+            <p>
+              Сон 7–9 часов, регулярные приёмы пищи и вода по жажде помогают
+              восстановлению. Оценивай динамику по силе, самочувствию и замерам.
+            </p>
+          </div>
+        </section>
+        <section id="settings" class="view" aria-label="Профиль" hidden>
+          <div class="panel prose" id="profilePanel">
+            <h2 id="profileHeading">Профиль</h2>
+            <p>
+              Профиль и журнал хранятся на этом устройстве. Заполни параметры
+              или восстанови их из резервной копии.
+            </p>
+            <form id="profileForm" class="stack">
+              <div class="grid">
+                <label class="field"
+                  >Имя или псевдоним<input
+                    name="name"
+                    maxlength="80"
+                    autocomplete="off"
+                /></label>
+                <label class="field"
+                  >Возраст<input
+                    name="age"
+                    type="number"
+                    inputmode="numeric"
+                    min="18"
+                    max="100"
+                /></label>
+                <label class="field"
+                  >Рост, см<input
+                    name="height"
+                    type="number"
+                    inputmode="decimal"
+                    min="100"
+                    max="230"
+                    step="0.1"
+                /></label>
+                <label class="field"
+                  >Вес, кг<input
+                    name="weight"
+                    type="number"
+                    inputmode="decimal"
+                    min="30"
+                    max="250"
+                    step="0.1"
+                /></label>
+                <label class="field"
+                  >Тренировочный стаж<input
+                    name="experience"
+                    maxlength="140"
+                    autocomplete="off"
+                /></label>
+                <label class="field"
+                  >Дата начала программы<input
+                    name="start"
+                    type="date"
+                    id="startDate"
+                /></label>
+                <label class="field"
+                  >Повседневная активность<select name="activity">
+                    <option value="1.35">Мало шагов</option>
+                    <option value="1.45">Регулярные прогулки</option>
+                    <option value="1.55">Много ходьбы</option>
+                    <option value="1.65">Физически активная работа</option>
+                  </select></label
+                >
+              </div>
+              <label class="field"
+                >Тренировочные ограничения<textarea
+                  name="restrictions"
+                  maxlength="2000"
+                ></textarea>
+              </label>
+              <label class="field"
+                >Индивидуальные заметки<textarea
+                  name="notes"
+                  maxlength="2000"
+                ></textarea>
+              </label>
+              <details>
+                <summary>Исходные рабочие веса</summary>
+                <div id="initialWeights" class="grid"></div>
+              </details>
+              <div class="actions">
+                <button class="primary">Сохранить профиль</button
+                ><button type="button" id="skipProfile" hidden>
+                  Заполнить позже
+                </button>
+              </div>
+            </form>
+          </div>
+          <div class="panel prose">
+            <h2>Настройки дневника</h2>
+            <label class="field spaced"
+              >Тема<select id="theme">
+                <option value="system">Как в системе</option>
+                <option value="light">Светлая</option>
+                <option value="dark">Тёмная</option>
+              </select></label
+            >
+            <label class="checkline"
+              ><input type="checkbox" id="deload" /><span
+                >Облегчённая 12-я неделя для ещё не начатых занятий</span
+              ></label
+            >
+            <label class="checkline"
+              ><input type="checkbox" id="autoRest" /><span
+                >Запускать отдых после отметки подхода</span
+              ></label
+            >
+          </div>
+          <div class="panel prose">
+            <h2>Защита журнала</h2>
+            <p id="protectionStatus"></p>
+            <p>
+              Пароль зашифрованного журнала восстановить нельзя. Код сайта имеет
+              доступ к разблокированному журналу.
+            </p>
+            <label class="field spaced"
+              >Автоблокировка при неактивности<select id="autoLock">
+                <option value="0">Выключена</option>
+                <option value="1">Через 1 минуту</option>
+                <option value="5">Через 5 минут</option>
+                <option value="15">Через 15 минут</option>
+                <option value="30">Через 30 минут</option>
+              </select></label
+            >
+            <div class="actions spaced">
+              <button id="enableLock">Включить шифрование</button
+              ><button id="disableLock" hidden>Отключить шифрование</button>
+            </div>
+          </div>
+          <div class="panel prose" id="backupPanel">
+            <h2>Резервная копия</h2>
+            <p>
+              Браузер или система могут очистить хранилище. Сохраняй копии в
+              приложении «Файлы» или на другом устройстве.
+            </p>
+            <div class="actions spaced">
+              <button id="exportEncrypted" class="primary">
+                Зашифрованный JSON</button
+              ><button id="exportJson">Открытый JSON</button
+              ><button id="importBtn">Импорт JSON</button
+              ><button id="exportCsv2">CSV подходов</button>
+            </div>
+            <input
+              type="file"
+              accept=".json,application/json"
+              id="importFile"
+              hidden
+            />
+            <div id="downloadOptions" class="actions spaced" hidden>
+              <a id="downloadFile" class="file-link">Скачать файл</a
+              ><button id="shareFile" hidden>Поделиться файлом</button>
+            </div>
+          </div>
+          <div class="panel prose">
+            <h2>Установка</h2>
+            <p>
+              <strong>iPhone.</strong> Открой сайт в Safari. Нажми «Поделиться»
+              → «На экран Домой». Включи «Открывать как веб-приложение», если
+              есть такой переключатель, затем нажми «Добавить». Открой дневник с
+              главного экрана и дождись готовности офлайн-режима.
+            </p>
+            <p>
+              <strong>Android.</strong> Открой меню Chrome и выбери «Установить
+              приложение» или «Добавить на главный экран».
+            </p>
+            <p id="installedMode"></p>
+          </div>
+          <div class="panel prose">
+            <h2>Сброс журнала</h2>
+            <p>Сначала сохрани резервную копию.</p>
+            <button class="danger spaced" id="resetAll">
+              Очистить дневник
+            </button>
+          </div>
+        </section>
+        <nav class="nav" aria-label="Разделы">
+          <button data-tab="home">Главная</button
+          ><button data-tab="training">Тренировка</button
+          ><button data-tab="progress">Прогресс</button
+          ><button data-tab="nutrition">Питание</button
+          ><button data-tab="settings">Профиль</button>
+        </nav>
+      </main>
+    </div>
+    <dialog id="actionDialog" aria-labelledby="dialogTitle">
+      <form id="dialogForm" class="stack">
+        <h2 id="dialogTitle"></h2>
+        <p id="dialogText"></p>
+        <label id="dialogFieldLabel" class="field" hidden
+          ><span id="dialogFieldName"></span><input id="dialogField"
+        /></label>
+        <label id="dialogSelectLabel" class="field" hidden
+          ><span>Упражнение из программы</span
+          ><select id="dialogSelect"></select
+        ></label>
+        <div class="actions">
+          <button type="button" id="dialogCancel">Отмена</button
+          ><button id="dialogConfirm" class="primary">Подтвердить</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+  </body>
+</html>
