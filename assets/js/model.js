@@ -8,7 +8,7 @@ import {
   setLimit,
 } from "./workouts.js";
 
-export const schemaVersion = 2;
+export const schemaVersion = 3;
 export const programId = "full-body-12";
 export const measureLabels = {
   weight: "Вес, кг",
@@ -48,6 +48,7 @@ export function defaults() {
       age: "",
       height: "",
       weight: "",
+      experienceMonths: "",
       experience: "",
       activity: "1.35",
       restrictions: "",
@@ -149,17 +150,31 @@ function personalNumbers(raw) {
   };
 }
 
-function profile(raw) {
+function readLegacyMonths(experience) {
+  const match = experience
+    .trim()
+    .match(/^(\d+)\s*(мес\.?|месяц(?:а|ев)?|год(?:а)?|лет)$/iu);
+  if (!match) return "";
+  const months = Number(match[1]) * (/^(?:год|лет)/iu.test(match[2]) ? 12 : 1);
+  return months <= 1200 ? String(months) : "";
+}
+
+function profile(raw, version) {
   object(raw);
   const initialWeights = {};
   for (const [id, weight] of Object.entries(object(raw.initialWeights ?? {}))) {
     requireValid(catalog.has(id));
     initialWeights[id] = numberField(weight, 0, 500);
   }
+  const experience = text(raw.experience, 140);
   return {
     ...personalNumbers(raw),
     name: text(raw.name, 80),
-    experience: text(raw.experience, 140),
+    experienceMonths:
+      version === 2
+        ? readLegacyMonths(experience)
+        : numberField(raw.experienceMonths, 0, 1200, true),
+    experience,
     notes: text(raw.notes, 2000),
     restrictions: text(raw.restrictions, 2000),
     initialWeights,
@@ -266,14 +281,14 @@ function uniqueMeasures(raw, legacy) {
 
 export function normalize(raw) {
   object(raw);
-  if (![1, schemaVersion].includes(raw.version)) {
+  if (![1, 2, schemaVersion].includes(raw.version)) {
     throw new Error("Эта версия резервной копии не поддерживается.");
   }
   const legacy = raw.version === 1;
   const next = defaults();
   if (!legacy) {
     requireValid(raw.program === programId);
-    next.profile = profile(raw.profile);
+    next.profile = profile(raw.profile, raw.version);
     next.onboarded = bool(raw.onboarded);
     const settings = object(raw.settings);
     next.settings = {

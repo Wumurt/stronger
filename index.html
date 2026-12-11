@@ -9,13 +9,13 @@
     <meta name="theme-color" content="#f6f5f0" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Сильнее" />
+    <meta name="apple-mobile-web-app-title" content="Stronger" />
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
-    <title>Сильнее · Дневник тренировок</title>
+    <title>Stronger · Дневник тренировок</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
     <link rel="icon" href="./assets/icons/icon-192.png" />
@@ -28,7 +28,7 @@
     >
     <div class="wrap">
       <header class="top">
-        <div class="brand">СИЛЬНЕЕ<span>.</span></div>
+        <div class="brand">Stronger<span>.</span></div>
         <span class="status" id="storageStatus" role="status"
           >Загрузка дневника…</span
         >
@@ -713,12 +713,22 @@
                     max="250"
                     step="0.1"
                 /></label>
-                <label class="field"
-                  >Тренировочный стаж<input
-                    name="experience"
-                    maxlength="140"
-                    autocomplete="off"
-                /></label>
+                <div class="field">
+                  <label for="experienceMonths">Тренировочный стаж, мес.</label>
+                  <input
+                    id="experienceMonths"
+                    name="experienceMonths"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="1200"
+                    step="1"
+                    aria-describedby="experienceHelp"
+                  />
+                  <small id="experienceHelp"
+                    >Целое число месяцев. Один год — 12, без стажа — 0.</small
+                  >
+                </div>
                 <label class="field"
                   >Дата начала программы<input
                     name="start"
@@ -734,6 +744,13 @@
                   </select></label
                 >
               </div>
+              <label class="field"
+                >Уточнение стажа<input
+                  name="experience"
+                  maxlength="140"
+                  autocomplete="off"
+                  placeholder="Например, групповые занятия и силовые тренировки"
+              /></label>
               <label class="field"
                 >Тренировочные ограничения<textarea
                   name="restrictions"
